@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #0d1117; /* GitHub Dark Mode Theme */
+      background-color: #0d1117;
       color: #c9d1d9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       display: flex;
@@ -17,22 +17,49 @@
       height: 100vh;
       overflow: hidden;
       touch-action: none;
+      user-select: none;
     }
     #ui {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       width: 100%;
       max-width: 400px;
       padding: 10px 15px;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: bold;
+    }
+    .badge {
+      background: #161b22;
+      border: 1px solid #30363d;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    #soundBtn {
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    #gameContainer {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      max-width: 100%;
+      padding: 0 10px;
     }
     canvas {
       background-color: #161b22;
       border: 2px solid #30363d;
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
       max-width: 100%;
+      max-height: 82vh;
+      display: block;
     }
     #overlay {
       position: absolute;
@@ -40,41 +67,61 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(13, 17, 23, 0.85);
-      padding: 30px;
+      background: rgba(13, 17, 23, 0.88);
+      backdrop-filter: blur(4px);
+      padding: 30px 25px;
       border-radius: 12px;
       border: 1px solid #30363d;
       text-align: center;
+      width: 85%;
+      max-width: 320px;
     }
-    h1 { color: #58a6ff; margin-bottom: 10px; }
-    p { margin-bottom: 20px; color: #8b949e; }
-    button {
+    h1 { color: #58a6ff; margin-bottom: 8px; font-size: 28px; }
+    p { margin-bottom: 18px; color: #8b949e; font-size: 14px; line-height: 1.4; }
+    .legend {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: #c9d1d9;
+    }
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    button#startBtn {
       background-color: #238636;
       color: white;
       border: none;
-      padding: 12px 24px;
+      padding: 12px 28px;
       font-size: 16px;
       font-weight: bold;
       border-radius: 6px;
       cursor: pointer;
+      transition: background-color 0.15s, transform 0.1s;
     }
-    button:hover { background-color: #2ea043; }
+    button#startBtn:hover { background-color: #2ea043; }
+    button#startBtn:active { transform: scale(0.97); }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
   <div id="ui">
-    <span>Score: <span id="score">0</span></span>
-    <span>Best: <span id="best">0</span></span>
+    <span class="badge">Score: <span id="score">0</span></span>
+    <button id="soundBtn" title="Toggle Sound">🔊</button>
+    <span class="badge">Best: <span id="best">0</span></span>
   </div>
 
-  <canvas id="gameCanvas" width="400" height="600"></canvas>
-
-  <div id="overlay">
-    <h1 id="title">Space Dodger</h1>
-    <p id="subtitle">Use Arrow Keys, A/D, or Touch to dodge!</p>
-    <button id="startBtn">Play Game</button>
+  <div id="gameContainer">
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <div id="overlay">
+      <h1 id="title">Space Dodger</h1>
+      <p id="subtitle">Use <b>Arrow Keys</b>, <b>A / D</b>, or <b>Drag</b> to dodge asteroids!</p>
+      <div class="legend">
+        <span><i class="dot" style="background:#d29922"></i> +5 Pts</span>
+        <span><i class="dot" style="background:#3fb950"></i> Shield</span>
+      </div>
+      <button id="startBtn">Play Game</button>
+    </div>
   </div>
 
   <script>
@@ -86,18 +133,94 @@
     const titleEl = document.getElementById('title');
     const subtitleEl = document.getElementById('subtitle');
     const startBtn = document.getElementById('startBtn');
+    const soundBtn = document.getElementById('soundBtn');
 
-    let bestScore = localStorage.getItem('spaceDodgerBest') || 0;
+    let bestScore = parseInt(localStorage.getItem('spaceDodgerBest')) || 0;
     bestEl.textContent = bestScore;
 
-    let player, asteroids, score, speed, gameOver, animationId;
+    // Synthesized Sound Effects (Web Audio API)
+    let soundEnabled = true;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'orb') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'shield') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.linearRampToValueAtTime(600, now + 0.2);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+    }
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    // Game State
+    let player, asteroids, items, particles, stars, floatingTexts;
+    let score, speed, gameOver = true, animationId, shakeTime = 0;
     const keys = {};
 
+    // Initialize Background Starfield
+    function createStars() {
+      stars = [];
+      for (let i = 0; i < 60; i++) {
+        stars.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          size: Math.random() * 2 + 0.5,
+          speed: Math.random() * 1.5 + 0.3,
+          alpha: Math.random() * 0.7 + 0.3
+        });
+      }
+    }
+    createStars();
+
     function init() {
-      player = { x: canvas.width / 2 - 15, y: canvas.height - 50, w: 30, h: 30, speed: 6 };
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      player = {
+        x: canvas.width / 2 - 16,
+        y: canvas.height - 65,
+        w: 32,
+        h: 34,
+        speed: 6.5,
+        tilt: 0,
+        hasShield: false
+      };
       asteroids = [];
+      items = [];
+      particles = [];
+      floatingTexts = [];
       score = 0;
-      speed = 3;
+      speed = 3.2;
+      shakeTime = 0;
       gameOver = false;
       scoreEl.textContent = score;
       overlay.classList.add('hidden');
@@ -105,100 +228,99 @@
     }
 
     // Keyboard Controls
-    window.addEventListener('keydown', e => keys[e.key] = true);
+    window.addEventListener('keydown', e => {
+      keys[e.key] = true;
+      if (gameOver && (e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        init();
+      }
+    });
     window.addEventListener('keyup', e => keys[e.key] = false);
 
-    // Touch Controls
+    // Accurate Touch & Mouse Drag Controls
+    function movePlayerToClientX(clientX) {
+      if (gameOver) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const canvasX = (clientX - rect.left) * scaleX;
+      const targetX = canvasX - player.w / 2;
+      player.tilt = Math.max(-0.25, Math.min(0.25, (targetX - player.x) * 0.04));
+      player.x = Math.max(0, Math.min(canvas.width - player.w, targetX));
+    }
+
     canvas.addEventListener('touchmove', e => {
       e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      const touchX = e.touches[0].clientX - rect.left;
-      player.x = Math.max(0, Math.min(canvas.width - player.w, touchX - player.w / 2));
+      movePlayerToClientX(e.touches[0].clientX);
     }, { passive: false });
 
+    canvas.addEventListener('touchstart', e => {
+      movePlayerToClientX(e.touches[0].clientX);
+    }, { passive: true });
+
+    // Entities & Effects
+    function createAsteroidShape(radius) {
+      const points = [];
+      const vertices = 8 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < vertices; i++) {
+        const angle = (i / vertices) * Math.PI * 2;
+        const r = radius * (0.75 + Math.random() * 0.3);
+        points.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+      }
+      return points;
+    }
+
     function spawnAsteroid() {
-      const size = Math.random() * 25 + 20;
+      const radius = Math.random() * 14 + 12;
       asteroids.push({
-        x: Math.random() * (canvas.width - size),
-        y: -size,
-        w: size,
-        h: size,
-        speed: speed + Math.random() * 2
+        x: Math.random() * (canvas.width - radius * 2) + radius,
+        y: -radius * 2,
+        r: radius,
+        speed: speed + Math.random() * 2.2,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.06,
+        shape: createAsteroidShape(radius)
       });
+    }
+
+    function spawnItem() {
+      const type = Math.random() < 0.28 && !player.hasShield ? 'shield' : 'orb';
+      items.push({
+        x: Math.random() * (canvas.width - 30) + 15,
+        y: -20,
+        r: 10,
+        type,
+        speed: speed * 0.85,
+        pulse: 0
+      });
+    }
+
+    function spawnParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = Math.random() * 4 + 1;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          life: 1,
+          decay: Math.random() * 0.03 + 0.02,
+          color,
+          size: Math.random() * 3 + 2
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 1 });
+    }
+
+    function checkCircleCollision(c1, c2) {
+      const dx = c1.x - c2.x;
+      const dy = c1.y - c2.y;
+      return Math.hypot(dx, dy) < c1.r + c2.r;
     }
 
     function update() {
-      if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= player.speed;
-      if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += player.speed;
-      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
-
-      if (Math.random() < 0.04 + (score * 0.0005)) spawnAsteroid();
-
-      for (let i = asteroids.length - 1; i >= 0; i--) {
-        const a = asteroids[i];
-        a.y += a.speed;
-
-        // Collision Detection
-        if (
-          player.x < a.x + a.w &&
-          player.x + player.w > a.x &&
-          player.y < a.y + a.h &&
-          player.y + player.h > a.y
-        ) {
-          endGame();
-        }
-
-        // Remove off-screen asteroids & add score
-        if (a.y > canvas.height) {
-          asteroids.splice(i, 1);
-          score++;
-          scoreEl.textContent = score;
-          if (score % 10 === 0) speed += 0.3;
-        }
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Draw Player (Ship)
-      ctx.fillStyle = '#58a6ff';
-      ctx.beginPath();
-      ctx.moveTo(player.x + player.w / 2, player.y);
-      ctx.lineTo(player.x + player.w, player.y + player.h);
-      ctx.lineTo(player.x, player.y + player.h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Draw Asteroids
-      ctx.fillStyle = '#f85149';
-      asteroids.forEach(a => {
-        ctx.fillRect(a.x, a.y, a.w, a.h);
-      });
-    }
-
-    function loop() {
-      if (gameOver) return;
-      update();
-      draw();
-      animationId = requestAnimationFrame(loop);
-    }
-
-    function endGame() {
-      gameOver = true;
-      cancelAnimationFrame(animationId);
-      if (score > bestScore) {
-        bestScore = score;
-        localStorage.setItem('spaceDodgerBest', bestScore);
-        bestEl.textContent = bestScore;
-      }
-      titleEl.textContent = 'Game Over!';
-      subtitleEl.textContent = `Final Score: ${score}`;
-      startBtn.textContent = 'Play Again';
-      overlay.classList.remove('hidden');
-    }
-
-    startBtn.addEventListener('click', init);
-  </script>
-</body>
-</html>
+      // Update Starfield
+      stars.forEach(s => {
+        s.y += s.speed * (speed / 3);
