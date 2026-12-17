@@ -2,325 +2,321 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Space Dodger</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gem Clicker</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
     body {
-      background-color: #0d1117;
-      color: #c9d1d9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      margin: 0;
+      background-color: #12121a;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .game-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 40px;
+      background: #1e1e2e;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      max-width: 800px;
+      width: 90%;
+    }
+    .click-area {
+      flex: 1;
+      min-width: 250px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
-      overflow: hidden;
-      touch-action: none;
-      user-select: none;
+      text-align: center;
+      position: relative;
     }
-    #ui {
+    .score {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #00f2fe;
+      margin: 0;
+    }
+    .stats {
+      color: #a0a0b8;
+      margin-bottom: 30px;
+      font-size: 0.95rem;
+    }
+    #gem-btn {
+      font-size: 6rem;
+      background: radial-gradient(circle, #2a2a40 0%, #181824 100%);
+      border: 4px solid #00f2fe;
+      border-radius: 50%;
+      width: 180px;
+      height: 180px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.2s ease;
+      box-shadow: 0 0 25px rgba(0, 242, 254, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #gem-btn:hover {
+      box-shadow: 0 0 35px rgba(0, 242, 254, 0.6);
+    }
+    #gem-btn:active {
+      transform: scale(0.92);
+    }
+    .shop-area {
+      flex: 1;
+      min-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .shop-area h2 {
+      margin-top: 0;
+      border-bottom: 2px solid #2e2e42;
+      padding-bottom: 10px;
+    }
+    .upgrade-btn {
+      background: #28283d;
+      border: 1px solid #3e3e5e;
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      width: 100%;
-      max-width: 400px;
-      padding: 10px 15px;
-      font-size: 16px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .upgrade-btn:hover:not(:disabled) {
+      background: #32324d;
+      transform: translateY(-2px);
+    }
+    .upgrade-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .upgrade-info {
+      text-align: left;
+    }
+    .upgrade-title {
       font-weight: bold;
+      font-size: 1.05rem;
     }
-    .badge {
-      background: #161b22;
-      border: 1px solid #30363d;
-      padding: 4px 10px;
-      border-radius: 6px;
+    .upgrade-desc {
+      font-size: 0.8rem;
+      color: #a0a0b8;
     }
-    #soundBtn {
-      background: #161b22;
-      border: 1px solid #30363d;
-      color: #c9d1d9;
-      padding: 4px 8px;
+    .upgrade-cost {
+      font-weight: bold;
+      color: #4facfe;
+      font-size: 1.1rem;
+    }
+    .controls {
+      margin-top: auto;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #ff4b5c;
+      color: #ff4b5c;
+      padding: 6px 12px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 0.8rem;
     }
-    #gameContainer {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      max-width: 100%;
-      padding: 0 10px;
-    }
-    canvas {
-      background-color: #161b22;
-      border: 2px solid #30363d;
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
-      max-width: 100%;
-      max-height: 82vh;
-      display: block;
-    }
-    #overlay {
-      position: absolute;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: rgba(13, 17, 23, 0.88);
-      backdrop-filter: blur(4px);
-      padding: 30px 25px;
-      border-radius: 12px;
-      border: 1px solid #30363d;
-      text-align: center;
-      width: 85%;
-      max-width: 320px;
-    }
-    h1 { color: #58a6ff; margin-bottom: 8px; font-size: 28px; }
-    p { margin-bottom: 18px; color: #8b949e; font-size: 14px; line-height: 1.4; }
-    .legend {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 20px;
-      font-size: 12px;
-      color: #c9d1d9;
-    }
-    .legend span { display: flex; align-items: center; gap: 5px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    button#startBtn {
-      background-color: #238636;
+    .reset-btn:hover {
+      background: #ff4b5c;
       color: white;
-      border: none;
-      padding: 12px 28px;
-      font-size: 16px;
-      font-weight: bold;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background-color 0.15s, transform 0.1s;
     }
-    button#startBtn:hover { background-color: #2ea043; }
-    button#startBtn:active { transform: scale(0.97); }
-    .hidden { display: none !important; }
+    .floating-text {
+      position: absolute;
+      color: #00f2fe;
+      font-weight: bold;
+      font-size: 1.2rem;
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-50px); }
+    }
   </style>
 </head>
 <body>
 
-  <div id="ui">
-    <span class="badge">Score: <span id="score">0</span></span>
-    <button id="soundBtn" title="Toggle Sound">🔊</button>
-    <span class="badge">Best: <span id="best">0</span></span>
+<div class="game-container">
+  <!-- Left Side: Clicker -->
+  <div class="click-area" id="click-area">
+    <p class="score"><span id="gems">0</span> Gems</p>
+    <p class="stats">
+      <span id="gpc">1</span> per click | <span id="gps">0</span> per second
+    </p>
+    <button id="gem-btn">💎</button>
   </div>
 
-  <div id="gameContainer">
-    <canvas id="gameCanvas" width="400" height="600"></canvas>
-    <div id="overlay">
-      <h1 id="title">Space Dodger</h1>
-      <p id="subtitle">Use <b>Arrow Keys</b>, <b>A / D</b>, or <b>Drag</b> to dodge asteroids!</p>
-      <div class="legend">
-        <span><i class="dot" style="background:#d29922"></i> +5 Pts</span>
-        <span><i class="dot" style="background:#3fb950"></i> Shield</span>
+  <!-- Right Side: Upgrades -->
+  <div class="shop-area">
+    <h2>Upgrades</h2>
+    
+    <button class="upgrade-btn" id="buy-pickaxe">
+      <div class="upgrade-info">
+        <div class="upgrade-title">Better Pickaxe (<span id="pickaxe-lvl">0</span>)</div>
+        <div class="upgrade-desc">+1 Gem per click</div>
       </div>
-      <button id="startBtn">Play Game</button>
+      <div class="upgrade-cost"><span id="pickaxe-cost">15</span> 💎</div>
+    </button>
+
+    <button class="upgrade-btn" id="buy-miner">
+      <div class="upgrade-info">
+        <div class="upgrade-title">Auto-Miner (<span id="miner-lvl">0</span>)</div>
+        <div class="upgrade-desc">+2 Gems per second</div>
+      </div>
+      <div class="upgrade-cost"><span id="miner-cost">50</span> 💎</div>
+    </button>
+
+    <button class="upgrade-btn" id="buy-drill">
+      <div class="upgrade-info">
+        <div class="upgrade-title">Laser Drill (<span id="drill-lvl">0</span>)</div>
+        <div class="upgrade-desc">+15 Gems per second</div>
+      </div>
+      <div class="upgrade-cost"><span id="drill-cost">300</span> 💎</div>
+    </button>
+
+    <div class="controls">
+      <button class="reset-btn" id="reset-btn">Reset Save</button>
     </div>
   </div>
+</div>
 
-  <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const scoreEl = document.getElementById('score');
-    const bestEl = document.getElementById('best');
-    const overlay = document.getElementById('overlay');
-    const titleEl = document.getElementById('title');
-    const subtitleEl = document.getElementById('subtitle');
-    const startBtn = document.getElementById('startBtn');
-    const soundBtn = document.getElementById('soundBtn');
+<script>
+  // Game State
+  let game = {
+    gems: 0,
+    gpc: 1, // Gems per click
+    gps: 0, // Gems per second
+    pickaxe: { level: 0, cost: 15, power: 1 },
+    miner: { level: 0, cost: 50, power: 2 },
+    drill: { level: 0, cost: 300, power: 15 }
+  };
 
-    let bestScore = parseInt(localStorage.getItem('spaceDodgerBest')) || 0;
-    bestEl.textContent = bestScore;
+  // Load saved game if it exists
+  const savedGame = localStorage.getItem('gemClickerSave');
+  if (savedGame) {
+    game = JSON.parse(savedGame);
+  }
 
-    // Synthesized Sound Effects (Web Audio API)
-    let soundEnabled = true;
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  // DOM Elements
+  const gemsEl = document.getElementById('gems');
+  const gpcEl = document.getElementById('gpc');
+  const gpsEl = document.getElementById('gps');
+  const gemBtn = document.getElementById('gem-btn');
+  const clickArea = document.getElementById('click-area');
 
-    function playSound(type) {
-      if (!soundEnabled) return;
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      const now = audioCtx.currentTime;
+  const pickaxeBtn = document.getElementById('buy-pickaxe');
+  const minerBtn = document.getElementById('buy-miner');
+  const drillBtn = document.getElementById('buy-drill');
 
-      if (type === 'orb') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-        osc.start(now);
-        osc.stop(now + 0.12);
-      } else if (type === 'shield') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.linearRampToValueAtTime(600, now + 0.2);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-        osc.start(now);
-        osc.stop(now + 0.2);
-      } else if (type === 'hit') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-        osc.start(now);
-        osc.stop(now + 0.35);
-      }
+  // Update UI
+  function updateUI() {
+    gemsEl.textContent = Math.floor(game.gems).toLocaleString();
+    gpcEl.textContent = game.gpc.toLocaleString();
+    gpsEl.textContent = game.gps.toLocaleString();
+
+    document.getElementById('pickaxe-lvl').textContent = game.pickaxe.level;
+    document.getElementById('pickaxe-cost').textContent = game.pickaxe.cost.toLocaleString();
+    pickaxeBtn.disabled = game.gems < game.pickaxe.cost;
+
+    document.getElementById('miner-lvl').textContent = game.miner.level;
+    document.getElementById('miner-cost').textContent = game.miner.cost.toLocaleString();
+    minerBtn.disabled = game.gems < game.miner.cost;
+
+    document.getElementById('drill-lvl').textContent = game.drill.level;
+    document.getElementById('drill-cost').textContent = game.drill.cost.toLocaleString();
+    drillBtn.disabled = game.gems < game.drill.cost;
+  }
+
+  // Handle Main Click
+  gemBtn.addEventListener('click', (e) => {
+    game.gems += game.gpc;
+    createFloatingText(e.clientX, e.clientY, `+${game.gpc}`);
+    updateUI();
+  });
+
+  // Floating "+1" Animation
+  function createFloatingText(x, y, text) {
+    const el = document.createElement('div');
+    el.className = 'floating-text';
+    el.textContent = text;
+    const rect = clickArea.getBoundingClientRect();
+    el.style.left = `${x - rect.left - 10}px`;
+    el.style.top = `${y - rect.top - 20}px`;
+    clickArea.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  // Upgrade Purchases
+  pickaxeBtn.addEventListener('click', () => {
+    if (game.gems >= game.pickaxe.cost) {
+      game.gems -= game.pickaxe.cost;
+      game.pickaxe.level++;
+      game.gpc += game.pickaxe.power;
+      game.pickaxe.cost = Math.ceil(game.pickaxe.cost * 1.4);
+      updateUI();
     }
+  });
 
-    soundBtn.addEventListener('click', () => {
-      soundEnabled = !soundEnabled;
-      soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
-    });
-
-    // Game State
-    let player, asteroids, items, particles, stars, floatingTexts;
-    let score, speed, gameOver = true, animationId, shakeTime = 0;
-    const keys = {};
-
-    // Initialize Background Starfield
-    function createStars() {
-      stars = [];
-      for (let i = 0; i < 60; i++) {
-        stars.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          size: Math.random() * 2 + 0.5,
-          speed: Math.random() * 1.5 + 0.3,
-          alpha: Math.random() * 0.7 + 0.3
-        });
-      }
+  minerBtn.addEventListener('click', () => {
+    if (game.gems >= game.miner.cost) {
+      game.gems -= game.miner.cost;
+      game.miner.level++;
+      game.gps += game.miner.power;
+      game.miner.cost = Math.ceil(game.miner.cost * 1.35);
+      updateUI();
     }
-    createStars();
+  });
 
-    function init() {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      player = {
-        x: canvas.width / 2 - 16,
-        y: canvas.height - 65,
-        w: 32,
-        h: 34,
-        speed: 6.5,
-        tilt: 0,
-        hasShield: false
-      };
-      asteroids = [];
-      items = [];
-      particles = [];
-      floatingTexts = [];
-      score = 0;
-      speed = 3.2;
-      shakeTime = 0;
-      gameOver = false;
-      scoreEl.textContent = score;
-      overlay.classList.add('hidden');
-      loop();
+  drillBtn.addEventListener('click', () => {
+    if (game.gems >= game.drill.cost) {
+      game.gems -= game.drill.cost;
+      game.drill.level++;
+      game.gps += game.drill.power;
+      game.drill.cost = Math.ceil(game.drill.cost * 1.35);
+      updateUI();
     }
+  });
 
-    // Keyboard Controls
-    window.addEventListener('keydown', e => {
-      keys[e.key] = true;
-      if (gameOver && (e.key === ' ' || e.key === 'Enter')) {
-        e.preventDefault();
-        init();
-      }
-    });
-    window.addEventListener('keyup', e => keys[e.key] = false);
-
-    // Accurate Touch & Mouse Drag Controls
-    function movePlayerToClientX(clientX) {
-      if (gameOver) return;
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const canvasX = (clientX - rect.left) * scaleX;
-      const targetX = canvasX - player.w / 2;
-      player.tilt = Math.max(-0.25, Math.min(0.25, (targetX - player.x) * 0.04));
-      player.x = Math.max(0, Math.min(canvas.width - player.w, targetX));
+  // Reset Progress
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (confirm('Are you sure you want to wipe your save?')) {
+      localStorage.removeItem('gemClickerSave');
+      location.reload();
     }
+  });
 
-    canvas.addEventListener('touchmove', e => {
-      e.preventDefault();
-      movePlayerToClientX(e.touches[0].clientX);
-    }, { passive: false });
-
-    canvas.addEventListener('touchstart', e => {
-      movePlayerToClientX(e.touches[0].clientX);
-    }, { passive: true });
-
-    // Entities & Effects
-    function createAsteroidShape(radius) {
-      const points = [];
-      const vertices = 8 + Math.floor(Math.random() * 4);
-      for (let i = 0; i < vertices; i++) {
-        const angle = (i / vertices) * Math.PI * 2;
-        const r = radius * (0.75 + Math.random() * 0.3);
-        points.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
-      }
-      return points;
+  // Passive Income & Auto-Save Loop (Runs 10 times a second)
+  setInterval(() => {
+    if (game.gps > 0) {
+      game.gems += game.gps / 10;
+      updateUI();
     }
+  }, 100);
 
-    function spawnAsteroid() {
-      const radius = Math.random() * 14 + 12;
-      asteroids.push({
-        x: Math.random() * (canvas.width - radius * 2) + radius,
-        y: -radius * 2,
-        r: radius,
-        speed: speed + Math.random() * 2.2,
-        rotation: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.06,
-        shape: createAsteroidShape(radius)
-      });
-    }
+  setInterval(() => {
+    localStorage.setItem('gemClickerSave', JSON.stringify(game));
+  }, 5000);
 
-    function spawnItem() {
-      const type = Math.random() < 0.28 && !player.hasShield ? 'shield' : 'orb';
-      items.push({
-        x: Math.random() * (canvas.width - 30) + 15,
-        y: -20,
-        r: 10,
-        type,
-        speed: speed * 0.85,
-        pulse: 0
-      });
-    }
+  // Initial render
+  updateUI();
+</script>
 
-    function spawnParticles(x, y, color, count = 16) {
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const spd = Math.random() * 4 + 1;
-        particles.push({
-          x, y,
-          vx: Math.cos(angle) * spd,
-          vy: Math.sin(angle) * spd,
-          life: 1,
-          decay: Math.random() * 0.03 + 0.02,
-          color,
-          size: Math.random() * 3 + 2
-        });
-      }
-    }
-
-    function addFloatingText(x, y, text, color) {
-      floatingTexts.push({ x, y, text, color, life: 1 });
-    }
-
-    function checkCircleCollision(c1, c2) {
-      const dx = c1.x - c2.x;
-      const dy = c1.y - c2.y;
-      return Math.hypot(dx, dy) < c1.r + c2.r;
-    }
-
-    function update() {
-      // Update Starfield
-      stars.forEach(s => {
-        s.y += s.speed * (speed / 3);
+</body>
+</html>
